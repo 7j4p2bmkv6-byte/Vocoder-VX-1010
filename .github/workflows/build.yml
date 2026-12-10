@@ -1,0 +1,54 @@
+name: Build VX-1010
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tidy repo layout (fixes files uploaded without their folders)
+        shell: bash
+        run: |
+          shopt -s nullglob
+          echo "=== VX-1010 workflow v1 ==="
+          mkdir -p Source installer Resources
+          for f in *.h *.cpp; do mv -f "$f" Source/; done
+          for f in *.iss; do mv -f "$f" installer/; done
+          [ -f norrsken_logo.png ] && mv -f norrsken_logo.png Resources/ || true
+          ls -R Source installer Resources
+
+      - name: Get JUCE (HTTPS)
+        shell: bash
+        run: git clone --depth 1 https://github.com/juce-framework/JUCE.git external/JUCE
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "installer\VX1010.iss"
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: VX-1010-Windows
+          path: dist/*.exe
+
+      - name: Upload raw plugin files
+        uses: actions/upload-artifact@v4
+        with:
+          name: VX-1010-raw-VST3-and-Standalone
+          path: |
+            build/VX1010_artefacts/Release/VST3
+            build/VX1010_artefacts/Release/Standalone
