@@ -141,8 +141,9 @@ void BandDisplay::paint (juce::Graphics& g)
     badge (bx, "UNVOICED", col::pink, uvShown > 0.3f);
     bx.translate (-108.0f, 0.0f);
     bx.setWidth (100.0f);
-    juce::String pitchText = pitchSrc == 0 ? "KEYBOARD" : (pitchSrc == 2 ? "ROBOT " + juce::MidiMessage::getMidiNoteName ((int) proc.apvts.getRawParameterValue ("robotNote")->load(), true, true, 3)
-                                                                        : "TRACK ---");
+    juce::String pitchText = pitchSrc == 0 ? juce::String ("KEYBOARD")
+                           : (pitchSrc == 2 ? "ROBOT " + juce::MidiMessage::getMidiNoteName ((int) proc.apvts.getRawParameterValue ("robotNote")->load(), true, true, 3)
+                                            : juce::String ("TRACK ---"));
     if (pitchSrc == 1 && proc.engine.detectedHz > 0.0f)
         pitchText = "TRACK " + juce::MidiMessage::getMidiNoteName ((int) std::lround (vx::hzToMidi (proc.engine.detectedHz)), true, true, 3);
     badge (bx, pitchText, col::green, pitchSrc != 0);
@@ -185,21 +186,24 @@ void BandDisplay::paint (juce::Graphics& g)
 // =============================================================================================
 VxKnob* VX1010Editor::knob (const juce::String& id, const juce::String& name)
 {
-    auto* k = owned.add (new VxKnob (proc.apvts, id, name));
+    auto* k = new VxKnob (proc.apvts, id, name);
+    owned.add (k);
     addAndMakeVisible (k);
     ctl[id] = k;
     return k;
 }
 VxChoice* VX1010Editor::choice (const juce::String& id, const juce::String& name)
 {
-    auto* c = owned.add (new VxChoice (proc.apvts, id, name));
+    auto* c = new VxChoice (proc.apvts, id, name);
+    owned.add (c);
     addAndMakeVisible (c);
     ctl[id] = c;
     return c;
 }
 VxToggle* VX1010Editor::toggle (const juce::String& id, const juce::String& name)
 {
-    auto* t = owned.add (new VxToggle (proc.apvts, id, name));
+    auto* t = new VxToggle (proc.apvts, id, name);
+    owned.add (t);
     addAndMakeVisible (t);
     ctl[id] = t;
     return t;
@@ -335,7 +339,7 @@ void VX1010Editor::resized()
     {
         auto inner = panel.reduced (10, 0);
         const float cw = (float) inner.getWidth() / (float) cols;
-        juce::Rectangle<int> r ((int) (inner.getX() + cw * (float) col), y, (int) (cw * (float) span), h);
+        juce::Rectangle<int> r ((int) ((float) inner.getX() + cw * (float) col), y, (int) (cw * (float) span), h);
         if (auto* c = ctl[id]) c->setBounds (r.reduced (3, 0));
     };
 
